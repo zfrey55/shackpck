@@ -15,11 +15,30 @@ import type { ProductLine } from '@/lib/product-lines';
 export const INQUIRY_REASONS = ['BUYING', 'ORDER', 'OTHER'] as const;
 export type InquiryReason = (typeof INQUIRY_REASONS)[number];
 
-export const REASON_LABELS: Record<InquiryReason, string> = {
+/**
+ * Buyback requests come from their own form at /sell, not the /contact wizard,
+ * so SELLING is deliberately NOT in INQUIRY_REASONS (which drives the wizard's
+ * reason picker). It shares the API route, the table and the email pipeline.
+ */
+export const BUYBACK_REASON = 'SELLING' as const;
+export type StoredReason = InquiryReason | typeof BUYBACK_REASON;
+
+export const REASON_LABELS: Record<StoredReason, string> = {
   BUYING: 'Buying packs',
   ORDER: 'Existing order',
   OTHER: 'Other',
+  SELLING: 'Selling coins or bullion (buyback)',
 };
+
+/**
+ * Buyback copy, shared by the home page band and /sell so the wording cannot
+ * drift. No price, formula or guaranteed offer is ever stated.
+ */
+export const BUYBACK_HEADLINE = 'We Buy Coins and Bullion';
+export const BUYBACK_PITCH =
+  'Have coins or bullion to sell? Tell us what you have and we will review it and reach out with an offer.';
+export const BUYBACK_TERMS =
+  'Submitting this form is a request for an offer, not a sale. Offers are made after review and are not guaranteed. Valid government-issued ID is required before any purchase is completed.';
 
 /** Form order, which is also the order blocks and email sections render in. */
 export const INQUIRY_LINES = ['coins', 'sports', 'pokemon'] as const satisfies readonly ProductLine[];

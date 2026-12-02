@@ -41,6 +41,7 @@ export function inquirySubject(inquiry: InquiryInput): string {
     const lines = inquiry.productLines.map((l) => INQUIRY_LINE_LABELS[l]).join(', ');
     return `New pack inquiry: ${inquiry.businessName || fullName} (${lines})`;
   }
+  if (inquiry.reason === 'SELLING') return `Buyback request: ${fullName}`;
   return `${inquiry.reason === 'ORDER' ? 'Order question' : 'General inquiry'}: ${fullName}`;
 }
 
@@ -59,7 +60,12 @@ function sections(inquiry: InquiryInput, meta: InquiryEmailMeta): Section[] {
   };
 
   if (inquiry.reason !== 'BUYING') {
-    out.push(contact, { heading: 'Message', rows: [['Message', inquiry.message]] });
+    out.push(
+      contact,
+      inquiry.reason === 'SELLING'
+        ? { heading: 'Coins for sale', rows: [['Description', inquiry.message]] }
+        : { heading: 'Message', rows: [['Message', inquiry.message]] }
+    );
   } else {
     contact.rows.push(
       ['Business name', inquiry.businessName],

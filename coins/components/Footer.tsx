@@ -15,6 +15,7 @@ export function Footer() {
               <li><Link href="/repacks" className="hover:text-gold">Packs</Link></li>
               <li><Link href="/build" className="hover:text-gold">Custom build</Link></li>
               <li><Link href="/checklist" className="hover:text-gold">Checklists</Link></li>
+              <li><Link href="/sell" className="hover:text-gold">Sell your coins</Link></li>
               <li><Link href="/contact" className="hover:text-gold">Contact</Link></li>
             </ul>
           </div>

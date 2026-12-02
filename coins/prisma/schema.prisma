@@ -294,6 +294,7 @@ enum ContactReason {
   BUYING
   ORDER
   OTHER
+  SELLING // buyback request from /sell
 }
 
 enum CustomBrandingChoice {

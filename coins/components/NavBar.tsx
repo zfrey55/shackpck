@@ -20,6 +20,7 @@ export function NavBar() {
           <Link href="/series" className="hover:text-gold">Series</Link>
           <Link href="/checklist" className="hover:text-gold">Checklists</Link>
           <Link href="/policy" className="hover:text-gold">Policy</Link>
+          <Link href="/sell" className="hover:text-gold">Sell</Link>
           <Link href="/contact" className="hover:text-gold">Contact</Link>
           
           {isCheckoutEnabled() && <CartDropdown />}

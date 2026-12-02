@@ -10,7 +10,8 @@ import { clientIp, ipIdentifier, rateLimit, tooManyRequests } from '@/lib/rate-l
 export const runtime = 'nodejs';
 
 /**
- * POST /api/contact — the /contact form.
+ * POST /api/contact — the /contact form, and the buyback form at /sell
+ * (reason SELLING).
  *
  * Order of work, chosen so a lead is never lost:
  *   1. save the ContactInquiry row

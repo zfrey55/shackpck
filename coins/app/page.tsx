@@ -6,6 +6,7 @@ import { RepackCard } from '@/components/RepackCard';
 import { FeaturedSeriesSection } from '@/components/FeaturedSeriesSection';
 import { getHomeFeaturedPacks } from '@/lib/repack-catalog';
 import { CARD_REPACK_CATALOG } from '@/lib/card-repack-catalog';
+import { BUYBACK_HEADLINE, BUYBACK_PITCH } from '@/lib/contact-inquiry';
 
 export default function HomePage() {
   return (
@@ -148,6 +149,20 @@ export default function HomePage() {
           >
             View all sports card repacks
             <span>→</span>
+          </Link>
+        </div>
+      </section>
+
+      {/* Buyback band: links to the /sell request form */}
+      <section className="container pb-16 pt-0">
+        <div className="rounded-xl border border-gold/30 bg-gold/5 px-6 py-10 text-center">
+          <h2 className="text-3xl font-semibold">{BUYBACK_HEADLINE}</h2>
+          <p className="mx-auto mt-3 max-w-2xl text-lg text-slate-300">{BUYBACK_PITCH}</p>
+          <Link
+            href="/sell"
+            className="mt-6 inline-block rounded-md bg-gold px-6 py-3 font-semibold text-black hover:opacity-90 transition-opacity"
+          >
+            Sell your coins
           </Link>
         </div>
       </section>

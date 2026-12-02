@@ -2,13 +2,15 @@
  * Server-side validation for POST /api/contact.
  *
  * A discriminated union on `reason`. BUYING carries the multi-step answers;
- * ORDER and OTHER are the short form. Products are checked against the real
+ * ORDER and OTHER are the short form; SELLING is the buyback form at /sell.
+ * Products are checked against the real
  * purchasable catalog ids for their line, so a client cannot submit an id we
  * do not sell or a product under the wrong line.
  */
 
 import { z } from 'zod';
 import {
+  BUYBACK_REASON,
   CUSTOM_BRANDING,
   INQUIRY_LINES,
   PACKS_PER_SET,
@@ -74,8 +76,16 @@ const simple = <R extends 'ORDER' | 'OTHER'>(reason: R) =>
     message: z.string().trim().min(1).max(10000),
   });
 
+/** Buyback request from /sell: phone is required, and `message` is the description of the coins. */
+const selling = z.object({
+  reason: z.literal(BUYBACK_REASON),
+  ...common,
+  phone: z.string().trim().min(1).max(40),
+  message: z.string().trim().min(1).max(10000),
+});
+
 export const inquirySchema = z
-  .discriminatedUnion('reason', [buying, simple('ORDER'), simple('OTHER')])
+  .discriminatedUnion('reason', [buying, simple('ORDER'), simple('OTHER'), selling])
   .superRefine((v, ctx) => {
     if (v.reason !== 'BUYING') return;
     const issue = (path: (string | number)[], message: string) =>

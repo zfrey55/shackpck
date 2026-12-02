@@ -29,6 +29,7 @@ const STATIC_PATHS = [
   { path: '/repacks', priority: 0.9, changeFrequency: 'weekly' as const },
   { path: '/checklist', priority: 0.9, changeFrequency: 'daily' as const },
   { path: '/build', priority: 0.8, changeFrequency: 'monthly' as const },
+  { path: '/sell', priority: 0.6, changeFrequency: 'yearly' as const },
   { path: '/contact', priority: 0.5, changeFrequency: 'yearly' as const },
   { path: '/policy', priority: 0.3, changeFrequency: 'yearly' as const },
 ];
