@@ -40,9 +40,11 @@ type TextFieldProps = {
   type?: 'text' | 'email' | 'tel';
   autoComplete?: string;
   placeholder?: string;
+  /** Mirror the server's Zod limit so over-long input is stopped in the field, not by a generic 400. */
+  maxLength?: number;
 };
 
-export function TextField({ id, label, value, onChange, error, optional, type = 'text', autoComplete, placeholder }: TextFieldProps) {
+export function TextField({ id, label, value, onChange, error, optional, type = 'text', autoComplete, placeholder, maxLength }: TextFieldProps) {
   return (
     <div>
       <Label htmlFor={id} label={label} optional={optional} />
@@ -53,6 +55,7 @@ export function TextField({ id, label, value, onChange, error, optional, type = 
         value={value}
         autoComplete={autoComplete}
         placeholder={placeholder}
+        maxLength={maxLength}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
         onChange={(e) => onChange(e.target.value)}
@@ -63,7 +66,7 @@ export function TextField({ id, label, value, onChange, error, optional, type = 
   );
 }
 
-export function TextAreaField({ id, label, value, onChange, error, optional, placeholder }: Omit<TextFieldProps, 'type' | 'autoComplete'>) {
+export function TextAreaField({ id, label, value, onChange, error, optional, placeholder, maxLength }: Omit<TextFieldProps, 'type' | 'autoComplete'>) {
   return (
     <div>
       <Label htmlFor={id} label={label} optional={optional} />
@@ -73,6 +76,7 @@ export function TextAreaField({ id, label, value, onChange, error, optional, pla
         rows={5}
         value={value}
         placeholder={placeholder}
+        maxLength={maxLength}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
         onChange={(e) => onChange(e.target.value)}
@@ -93,7 +97,7 @@ export function SelectField({
   options,
   placeholder,
   error,
-}: Omit<TextFieldProps, 'type' | 'autoComplete' | 'optional'> & { options: readonly Option[] }) {
+}: Omit<TextFieldProps, 'type' | 'autoComplete' | 'optional' | 'maxLength'> & { options: readonly Option[] }) {
   return (
     <div>
       <Label htmlFor={id} label={label} />

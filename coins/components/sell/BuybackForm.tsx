@@ -108,17 +108,18 @@ export function BuybackForm() {
       <Honeypot value={form.honeypot} onChange={(v) => set('honeypot', v)} />
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-        <TextField id="firstName" label="First name" autoComplete="given-name" value={form.firstName} onChange={(v) => set('firstName', v)} error={errors.firstName} />
-        <TextField id="lastName" label="Last name" autoComplete="family-name" value={form.lastName} onChange={(v) => set('lastName', v)} error={errors.lastName} />
+        <TextField id="firstName" label="First name" autoComplete="given-name" maxLength={120} value={form.firstName} onChange={(v) => set('firstName', v)} error={errors.firstName} />
+        <TextField id="lastName" label="Last name" autoComplete="family-name" maxLength={120} value={form.lastName} onChange={(v) => set('lastName', v)} error={errors.lastName} />
       </div>
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-        <TextField id="email" label="Email" type="email" autoComplete="email" value={form.email} onChange={(v) => set('email', v)} error={errors.email} />
-        <TextField id="phone" label="Phone" type="tel" autoComplete="tel" value={form.phone} onChange={(v) => set('phone', v)} error={errors.phone} />
+        <TextField id="email" label="Email" type="email" autoComplete="email" maxLength={254} value={form.email} onChange={(v) => set('email', v)} error={errors.email} />
+        <TextField id="phone" label="Phone" type="tel" autoComplete="tel" maxLength={40} value={form.phone} onChange={(v) => set('phone', v)} error={errors.phone} />
       </div>
       <TextAreaField
         id="description"
         label="What are you selling?"
         placeholder="List every coin or bar: type, year, grade and grading service if certified, and quantity."
+        maxLength={10000}
         value={form.description}
         onChange={(v) => set('description', v)}
         error={errors.description}

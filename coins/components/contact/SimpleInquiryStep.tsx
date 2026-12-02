@@ -11,6 +11,7 @@ export function SimpleInquiryStep({ form, errors, set }: StepProps) {
         id="message"
         label="Message"
         placeholder={form.reason === 'ORDER' ? 'Your order details and question' : 'How can we help?'}
+        maxLength={10000}
         value={form.message}
         onChange={(v) => set('message', v)}
         error={errors.message}

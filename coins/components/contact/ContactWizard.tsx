@@ -39,11 +39,15 @@ export function ContactWizard({ productsByLine }: { productsByLine: ProductsByLi
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [done, setDone] = useState(false);
+  // False until hydrated: a pre-hydration native submit would bypass the handler
+  // and put form values in the URL, so the button stays disabled until then.
+  const [ready, setReady] = useState(false);
 
   // Monotonic time since the form mounted; the server drops anything under 3s.
   const loadedAt = useRef<number | null>(null);
   useEffect(() => {
     loadedAt.current = performance.now();
+    setReady(true);
   }, []);
   const topRef = useRef<HTMLDivElement>(null);
 
@@ -149,7 +153,7 @@ export function ContactWizard({ productsByLine }: { productsByLine: ProductsByLi
           Step {buyingIndex + 1} of {BUYING_STEPS.length}
         </p>
       )}
-      <form onSubmit={onSubmit} noValidate className="relative space-y-6" data-step={step}>
+      <form method="post" onSubmit={onSubmit} noValidate className="relative space-y-6" data-step={step}>
         <Honeypot value={form.honeypot} onChange={(v) => set('honeypot', v)} />
 
         {step === 'reason' && <ReasonStep form={form} errors={errors} set={set} />}
@@ -183,7 +187,7 @@ export function ContactWizard({ productsByLine }: { productsByLine: ProductsByLi
           )}
           <button
             type="submit"
-            disabled={submitting}
+            disabled={!ready || submitting}
             className="flex-1 rounded-md bg-gold px-6 py-3 font-medium text-black hover:opacity-90 disabled:opacity-50"
           >
             {isFinal ? (submitting ? 'Sending…' : 'Submit') : 'Next'}
