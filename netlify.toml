@@ -17,6 +17,8 @@
 
 # Contact form submissions: POST /api/contact (saved as ContactInquiry, then SendGrid → ADMIN_EMAIL).
 
+# CDN-served static files only. Pages and API routes get the same headers from
+# headers() in coins/next.config.js; keep the two lists identical.
 [[headers]]
   for = "/*"
   [headers.values]

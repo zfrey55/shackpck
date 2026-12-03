@@ -1,5 +1,25 @@
+/**
+ * Security headers for every response Next serves.
+ *
+ * They live here because the [[headers]] block in netlify.toml only reaches
+ * files the CDN serves directly. Pages and API routes are answered by the
+ * Next runtime function, which never sees that block, so on 2026-12-02 live
+ * pages were found with no X-Frame-Options, Referrer-Policy or
+ * Permissions-Policy at all. Keep the two lists identical.
+ */
+const SECURITY_HEADERS = [
+  { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'camera=(), geolocation=(), microphone=()' },
+  { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  async headers() {
+    return [{ source: '/:path*', headers: SECURITY_HEADERS }];
+  },
   // Configured for Netlify deployment with @netlify/plugin-nextjs
   // The plugin handles all routing and serverless functions automatically
   images: {
