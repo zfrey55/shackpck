@@ -11,9 +11,9 @@ export function AboutStep(props: StepProps & { onToggleLine: (line: ProductLine)
   return (
     <div className="space-y-6">
       <ContactDetailsFields form={form} errors={errors} set={set} phoneOptional={false} />
-      <TextField id="businessName" label="Business name" autoComplete="organization" value={form.businessName} onChange={(v) => set('businessName', v)} error={errors.businessName} />
+      <TextField id="businessName" label="Business name" autoComplete="organization" maxLength={200} value={form.businessName} onChange={(v) => set('businessName', v)} error={errors.businessName} />
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-        <TextField id="whatnotHandle" label="Whatnot handle" optional value={form.whatnotHandle} onChange={(v) => set('whatnotHandle', v)} error={errors.whatnotHandle} />
+        <TextField id="whatnotHandle" label="Whatnot handle" optional maxLength={100} value={form.whatnotHandle} onChange={(v) => set('whatnotHandle', v)} error={errors.whatnotHandle} />
         <SelectField
           id="state"
           label="State"

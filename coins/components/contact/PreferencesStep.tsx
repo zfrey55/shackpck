@@ -27,6 +27,7 @@ export function PreferencesStep({ form, errors, set }: StepProps) {
         label="Target price per case"
         optional
         placeholder="Tell us what you have in mind"
+        maxLength={200}
         value={form.targetPricePerCase}
         onChange={(v) => set('targetPricePerCase', v)}
         error={errors.targetPricePerCase}
@@ -45,6 +46,7 @@ export function PreferencesStep({ form, errors, set }: StepProps) {
         label="Additional details"
         optional
         placeholder="Anything else we should know"
+        maxLength={10000}
         value={form.message}
         onChange={(v) => set('message', v)}
         error={errors.message}
