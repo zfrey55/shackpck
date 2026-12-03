@@ -39,7 +39,12 @@ export function NavBar() {
   const pathname = usePathname();
 
   // Close on any navigation: menu link, logo, back/forward, account, cart.
+  // Only when the path actually changes: effects also run once on mount, and
+  // closing then snapped shut a menu the visitor opened before hydration.
+  const lastPathname = useRef(pathname);
   useEffect(() => {
+    if (lastPathname.current === pathname) return;
+    lastPathname.current = pathname;
     if (menuRef.current) menuRef.current.open = false;
   }, [pathname]);
 
