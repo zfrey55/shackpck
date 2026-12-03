@@ -1,14 +1,20 @@
 # HANDOFF
 
-**Goal:** Mobile nav menu closes reliably (navigation, same-page links, outside tap, Escape), shipped to shackpck.com.
+**Goal:** Mobile nav menu closes reliably and does not snap shut on hydration, shipped to shackpck.com.
 
 ## Done (2026-12-02)
 
 Earlier today, on main: buyback form at /sell (prod migration SELLING, RLS 10/10), security headers via
 `next.config.js` (all 5 live, HSTS 63072000), `<details>` mobile menu, BUYING field length limits.
 
-`5c17702` (branch `fix/nav-menu-close`): NavBar `<details>` is uncontrolled (ref, no state). Closes on
-pathname change, on any link tap inside it, on a tap outside, and on Escape.
+`5c17702` (on main, live): NavBar `<details>` is uncontrolled (ref, no state). Closes on pathname change,
+on any link tap inside it, on a tap outside, and on Escape.
+
+`d4dc9f2` (branch `fix/nav-menu-load`): the close-on-navigation effect compares against a ref of the last
+pathname, so it no longer runs on mount. Verified with the delayed-JS proxy on a production build: menu
+opened at 0.7s stayed open through hydration (8.1s) and 2s after; tapping Sell then loaded /sell closed.
+Dev regression at 375px: other-page link, same-page link, logo on /, body tap, Escape (real keypress),
+back all close it; button toggles.
 
 Verified (dev and `next start`, flags NEXT_PUBLIC_ENABLE_CHECKOUT/ACCOUNTS=true set per process only):
 - tsc 0; lint 0 (4 pre-existing warnings); 8/8 `scripts/test-*.ts` exit 0.
@@ -20,10 +26,9 @@ Verified (dev and `next start`, flags NEXT_PUBLIC_ENABLE_CHECKOUT/ACCOUNTS=true 
 
 ## Next
 
-1. Ship: clean-checkout build, ff-merge to main, push; confirm live / HTML has `<details>` with 8 links.
-2. Optional: a menu opened BEFORE hydration snaps shut when hydration finishes (the `[pathname]` effect also
-   runs on mount and sets `open = false`). Fix: skip the first run, e.g. keep the previous pathname in a ref
-   and close only when it changes.
+1. Ship `d4dc9f2`: clean-checkout build, ff-merge to main, push; confirm live / HTML has `<details>` with
+   8 links and the live layout chunk carries the new NavBar.
+2. Nothing else queued for the nav.
 
 ## Watch
 
