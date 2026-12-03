@@ -38,7 +38,7 @@ function Track({ hidden }: { hidden?: boolean }) {
  */
 export function BuybackTicker() {
   return (
-    <div className="flex bg-gold text-sm font-semibold uppercase tracking-wide text-black">
+    <aside aria-label="Sell your coins" className="flex bg-gold text-sm font-semibold uppercase tracking-wide text-black">
       {/* motion-reduce:hidden: nothing moves then, and an sr-only checkbox would be an invisible tab stop.
           autoComplete off: stops Firefox restoring a paused state on reload or back. */}
       <input id="buyback-ticker-pause" type="checkbox" autoComplete="off" className="peer sr-only motion-reduce:hidden" />
@@ -59,6 +59,6 @@ export function BuybackTicker() {
         <PauseIcon className="icon-pause h-4 w-4" aria-hidden="true" />
         <PlayIcon className="icon-play hidden h-4 w-4" aria-hidden="true" />
       </label>
-    </div>
+    </aside>
   );
 }

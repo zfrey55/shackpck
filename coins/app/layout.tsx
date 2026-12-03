@@ -2,6 +2,8 @@ import './globals.css';
 import type { Metadata } from 'next';
 import clsx from 'clsx';
 import { NavBar } from '@/components/NavBar';
+import { BuybackTicker } from '@/components/BuybackTicker';
+import { TickerGate } from '@/components/TickerGate';
 import { Footer } from '@/components/Footer';
 import { CartProvider } from '@/components/CartProvider';
 import { ToastProvider } from '@/components/ToastProvider';
@@ -64,6 +66,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <CartProvider>
             <ToastProvider>
               <NavBar />
+              <TickerGate>
+                <BuybackTicker />
+              </TickerGate>
               <div className="flex-1">
                 {children}
               </div>

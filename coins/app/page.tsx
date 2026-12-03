@@ -4,7 +4,6 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { RepackCard } from '@/components/RepackCard';
 import { FeaturedSeriesSection } from '@/components/FeaturedSeriesSection';
-import { BuybackTicker } from '@/components/BuybackTicker';
 import { getHomeFeaturedPacks } from '@/lib/repack-catalog';
 import { CARD_REPACK_CATALOG } from '@/lib/card-repack-catalog';
 import { BUYBACK_HEADLINE, BUYBACK_PITCH } from '@/lib/contact-inquiry';
@@ -12,7 +11,6 @@ import { BUYBACK_HEADLINE, BUYBACK_PITCH } from '@/lib/contact-inquiry';
 export default function HomePage() {
   return (
     <main>
-      <BuybackTicker />
       {/* Hero Banner Section - American Silver Eagles, Gold Eagles, Morgan Dollars */}
       <section className="relative">
         {/*
