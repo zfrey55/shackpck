@@ -15,7 +15,13 @@ export default function HomePage() {
       <BuybackTicker />
       {/* Hero Banner Section - American Silver Eagles, Gold Eagles, Morgan Dollars */}
       <section className="relative">
-        <div className="relative h-[50vh] min-h-[520px] w-full overflow-hidden sm:min-h-[400px]">
+        {/*
+          min-height, not height: the box is at least max(50vh, 400px) and grows
+          with its content, so nothing clips on narrow or zoomed-in screens.
+          The content is in normal flow for that reason; only the image and the
+          overlay are absolutely positioned.
+        */}
+        <div className="relative flex min-h-[max(50vh,400px)] w-full items-center justify-center overflow-hidden py-10">
           {/* Updated to show Morgan Dollars, American Silver Eagles, and Gold Eagles */}
           <Image
             src="https://images.unsplash.com/photo-1610375461246-83df859d849d?q=80&w=2400&auto=format&fit=crop"
@@ -29,8 +35,8 @@ export default function HomePage() {
           <div className="absolute inset-0 bg-black/40" />
           
           {/* Hero content */}
-          <div className="container absolute inset-0 flex items-center justify-center text-center">
-            <div className="max-w-4xl">
+          <div className="container relative text-center">
+            <div className="mx-auto max-w-4xl">
               <h1 className="text-5xl font-bold tracking-tight sm:text-6xl text-white drop-shadow-lg">
                 Shackpack
               </h1>
