@@ -15,7 +15,7 @@ export default function HomePage() {
       <BuybackTicker />
       {/* Hero Banner Section - American Silver Eagles, Gold Eagles, Morgan Dollars */}
       <section className="relative">
-        <div className="relative h-[50vh] min-h-[400px] w-full overflow-hidden">
+        <div className="relative h-[50vh] min-h-[520px] w-full overflow-hidden sm:min-h-[400px]">
           {/* Updated to show Morgan Dollars, American Silver Eagles, and Gold Eagles */}
           <Image
             src="https://images.unsplash.com/photo-1610375461246-83df859d849d?q=80&w=2400&auto=format&fit=crop"
@@ -91,8 +91,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Coins and Bullion — featured (unchanged catalog) */}
-      <section className="container py-16">
+      {/* Coins and Bullion — featured (unchanged catalog). pt only: the series section below brings its own top padding. */}
+      <section className="container pt-16">
         <div className="text-center mb-10">
           <h2 className="text-3xl font-semibold">Coins and Bullion</h2>
           <p className="mt-3 text-lg text-slate-400">
