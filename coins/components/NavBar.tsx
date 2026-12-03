@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSession, signOut } from 'next-auth/react';
@@ -25,18 +25,42 @@ const NAV_LINKS = [
  * stay in the top row at every width.
  *
  * The menu is a native <details>, so it opens before the page's JavaScript has
- * loaded and its links are in the server HTML, inside the <nav> landmark. React
- * only adds closing it on navigation.
+ * loaded and its links are in the server HTML, inside the <nav> landmark.
+ *
+ * It is deliberately uncontrolled. React state could disagree with the element
+ * (a menu opened before hydration was open in the DOM and closed in state, so
+ * "close on navigation" did nothing). The element is the only source of truth
+ * and React just closes it: on navigation, on any link tap, on a tap outside,
+ * and on Escape.
  */
 export function NavBar() {
   const { data: session } = useSession();
-  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDetailsElement>(null);
   const pathname = usePathname();
 
   // Close on any navigation: menu link, logo, back/forward, account, cart.
   useEffect(() => {
-    setOpen(false);
+    if (menuRef.current) menuRef.current.open = false;
   }, [pathname]);
+
+  // Close on a tap outside, on any link inside (covers a link to the current
+  // page, where the pathname does not change), and on Escape.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const menu = menuRef.current;
+      if (!menu?.open || !(e.target instanceof Element)) return;
+      if (!menu.contains(e.target) || e.target.closest('a')) menu.open = false;
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && menuRef.current) menuRef.current.open = false;
+    };
+    document.addEventListener('click', onClick);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('click', onClick);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
 
   return (
     <header className="relative border-b border-slate-800/70">
@@ -73,11 +97,7 @@ export function NavBar() {
             )
           )}
 
-          <details
-            className="group lg:hidden"
-            open={open}
-            onToggle={(e) => setOpen(e.currentTarget.open)}
-          >
+          <details ref={menuRef} className="group lg:hidden">
             <summary
               className="cursor-pointer list-none rounded-md p-2 text-slate-200 hover:text-gold [&::-webkit-details-marker]:hidden"
               aria-label="Menu"
@@ -88,7 +108,7 @@ export function NavBar() {
             <div className="absolute inset-x-0 top-16 z-40 border-y border-slate-800/70 bg-charcoal">
               <div className="container flex flex-col py-2">
                 {NAV_LINKS.map((l) => (
-                  <Link key={l.href} href={l.href} className="py-3 text-base hover:text-gold" onClick={() => setOpen(false)}>
+                  <Link key={l.href} href={l.href} className="py-3 text-base hover:text-gold">
                     {l.label}
                   </Link>
                 ))}
