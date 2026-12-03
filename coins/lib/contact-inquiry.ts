@@ -35,6 +35,8 @@ export const REASON_LABELS: Record<StoredReason, string> = {
  * drift. No price, formula or guaranteed offer is ever stated.
  */
 export const BUYBACK_HEADLINE = 'We Buy Coins and Bullion';
+/** Repeated across the scrolling ticker on the home page. */
+export const BUYBACK_TICKER_ITEMS = [BUYBACK_HEADLINE, 'Request an offer', 'Sell your coins to ShackPack'] as const;
 export const BUYBACK_PITCH =
   'Have coins or bullion to sell? Tell us what you have and we will review it and reach out with an offer.';
 export const BUYBACK_TERMS =

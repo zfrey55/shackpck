@@ -16,6 +16,16 @@ const config: Config = {
       },
       boxShadow: {
         glow: '0 0 24px rgba(234, 179, 8, 0.2)'
+      },
+      keyframes: {
+        // Two identical tracks sit side by side; sliding one track width loops seamlessly.
+        ticker: {
+          from: { transform: 'translateX(0)' },
+          to: { transform: 'translateX(-100%)' }
+        }
+      },
+      animation: {
+        ticker: 'ticker 30s linear infinite'
       }
     }
   },
