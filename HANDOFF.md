@@ -1,49 +1,46 @@
 # HANDOFF
 
-**Goal:** Security headers actually reach shackpck.com pages; mobile nav works without JS and closes on navigation.
+**Goal:** Mobile nav menu closes reliably (navigation, same-page links, outside tap, Escape), shipped to shackpck.com.
 
 ## Done (2026-12-02)
 
-Buyback form shipped earlier today (`56e3f33` on main; prod migration SELLING applied; RLS 10/10 on).
+Earlier today, on main: buyback form at /sell (prod migration SELLING, RLS 10/10), security headers via
+`next.config.js` (all 5 live, HSTS 63072000), `<details>` mobile menu, BUYING field length limits.
 
-Branch `fix/security-headers-nav`:
+`5c17702` (branch `fix/nav-menu-close`): NavBar `<details>` is uncontrolled (ref, no state). Closes on
+pathname change, on any link tap inside it, on a tap outside, and on Escape.
 
-| Commit | What |
-|---|---|
-| `18f5f6e` | `headers()` in `coins/next.config.js` sends the 5 security headers; netlify.toml comment |
-| `c421f49` | NavBar mobile menu is a native `<details>` (links in server HTML, inside `<nav>`), closes on pathname change |
-| `d544135` | maxLength on BUYING fields (businessName 200, whatnotHandle 100, target price 200, message 10000) |
-
-- Verified: tsc 0; lint 0 (4 pre-existing warnings, untouched files); 8/8 `scripts/test-*.ts` exit 0.
-- `next build && next start`: `/` and `/api/contact` both return X-Frame-Options SAMEORIGIN, nosniff,
-  Referrer-Policy strict-origin-when-cross-origin, Permissions-Policy, HSTS max-age=63072000; includeSubDomains; preload.
-- Nav 375px (same-origin iframe): menu is a solid #0b1220 overlay with 8 links; icon swaps; menu link, logo,
-  and back (menu open or closed) all leave it closed; scripts disabled -> opens natively, links full-load;
-  scrollWidth 375 throughout. 1024 + 1280: 8 links in one row, menu hidden.
-- /contact Buying packs (dev): businessName stops at 200; full submit POST 200, BUYING row.
+Verified (dev and `next start`, flags NEXT_PUBLIC_ENABLE_CHECKOUT/ACCOUNTS=true set per process only):
+- tsc 0; lint 0 (4 pre-existing warnings); 8/8 `scripts/test-*.ts` exit 0.
+- 375px: closes on link to another page, same-page link, logo on /, body tap, Escape (real keypress), back;
+  menu button toggles and icon swaps; scrollWidth 375.
+- Pre-hydration (local proxy delaying /_next/static JS 8s): open before hydration -> tap link -> closed on /sell.
+- Scripts disabled: opens natively, links full-load.
+- 1024 + 1280: 8 links one row, no menu button; cart opens, closes on icon, outside click and X.
 
 ## Next
 
-1. Clean-checkout build, ff-merge to main, push (no migration).
-2. After deploy: `curl -sI https://shackpck.com/` and `/sell`; every security header must be present and HSTS
-   must be `max-age=63072000; includeSubDomains; preload`. If not, report; do not attempt another fix.
+1. Ship: clean-checkout build, ff-merge to main, push; confirm live / HTML has `<details>` with 8 links.
+2. Optional: a menu opened BEFORE hydration snaps shut when hydration finishes (the `[pathname]` effect also
+   runs on mount and sets `open = false`). Fix: skip the first run, e.g. keep the previous pathname in a ref
+   and close only when it changes.
 
 ## Watch
 
 - netlify.toml `[[headers]]` only reaches CDN-served static files; pages/API get headers from next.config.
   Keep the two lists identical.
 - HSTS `includeSubDomains; preload` at 2 years is cached by browsers: any HTTP-only subdomain breaks.
-- Closed `<details>` content keeps layout boxes in Chrome; use `checkVisibility()` / `elementFromPoint`,
-  not getBoundingClientRect, to test whether the menu is shown.
-- Never test /api/contact under `next start` locally: NODE_ENV=production tries SendGrid (no keys in .env -> 503).
+- Closed `<details>` content keeps layout boxes in Chrome; use `checkVisibility()` / `elementFromPoint`.
+- Never test /api/contact under `next start` locally: NODE_ENV=production tries SendGrid (no keys -> 503).
+- No NEXT_PUBLIC_ENABLE_* flags in `.env`; prod sets them in Netlify UI (accounts on: "Sign In" renders).
+- Slow-JS proxy for pre-hydration tests: forward :3001 -> :3000, delay `/_next/static/*.js`; host the test
+  iframe on `/robots.txt` so the parent page does not pre-cache the chunks.
 - Chrome window resize does not take effect (window maximized); measure in a same-origin iframe.
 - Local DB holds 5 LOCAL DEV TEST ContactInquiry rows.
 
 ## Files
 
+- `coins/components/NavBar.tsx`
+- `coins/components/CartDropdown.tsx`
 - `coins/next.config.js`
 - `netlify.toml`
-- `coins/components/NavBar.tsx`
-- `coins/components/contact/AboutStep.tsx`
-- `coins/components/contact/PreferencesStep.tsx`
-- `coins/app/api/contact/route.ts`
