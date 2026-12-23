@@ -21,6 +21,12 @@ export type InquiryReason = (typeof INQUIRY_REASONS)[number];
  * reason picker). It shares the API route, the table and the email pipeline.
  */
 export const BUYBACK_REASON = 'SELLING' as const;
+
+/**
+ * Inbox for buyback requests (the /sell form). Kept separate from ADMIN_EMAIL,
+ * which gets every other inquiry. Override with the BUYBACK_EMAIL env var.
+ */
+export const DEFAULT_BUYBACK_EMAIL = 'buyback@theshackhq.com';
 export type StoredReason = InquiryReason | typeof BUYBACK_REASON;
 
 export const REASON_LABELS: Record<StoredReason, string> = {

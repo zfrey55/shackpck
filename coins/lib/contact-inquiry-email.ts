@@ -11,7 +11,9 @@
 
 import sgMail from '@sendgrid/mail';
 import {
+  BUYBACK_REASON,
   CUSTOM_BRANDING_LABELS,
+  DEFAULT_BUYBACK_EMAIL,
   INQUIRY_LINES,
   INQUIRY_LINE_LABELS,
   PACKS_PER_SET_LABELS,
@@ -167,7 +169,11 @@ export async function sendInquiryEmail(
   }
 
   const apiKey = process.env.SENDGRID_API_KEY?.trim();
-  const to = process.env.ADMIN_EMAIL?.trim();
+  // Buyback requests go to their own inbox; everything else to ADMIN_EMAIL.
+  const to =
+    inquiry.reason === BUYBACK_REASON
+      ? process.env.BUYBACK_EMAIL?.trim() || DEFAULT_BUYBACK_EMAIL
+      : process.env.ADMIN_EMAIL?.trim();
   const from = process.env.FROM_EMAIL?.trim();
   if (!apiKey || !to || !from) {
     throw new Error('SendGrid configuration is missing');
