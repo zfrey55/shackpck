@@ -14,13 +14,14 @@ const NAV_LINKS = [
   { href: '/build', label: 'Build' },
   { href: '/series', label: 'Series' },
   { href: '/checklist', label: 'Checklists' },
+  { href: '/redeem', label: 'Redeem' },
   { href: '/policy', label: 'Policy' },
   { href: '/sell', label: 'Sell' },
   { href: '/contact', label: 'Contact' },
 ] as const;
 
 /**
- * Below lg the page links collapse into a menu button: eight links in one row
+ * Below lg the page links collapse into a menu button: nine links in one row
  * are wider than a phone and made every page scroll sideways. Cart and account
  * stay in the top row at every width.
  *
