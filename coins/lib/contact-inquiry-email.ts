@@ -175,6 +175,10 @@ export async function sendInquiryEmail(
   const replyTo = { email: inquiry.email, name: `${inquiry.firstName} ${inquiry.lastName}`.trim() };
 
   if (process.env.NODE_ENV === 'development') {
+    // Exercises the failure path locally. Ignored in production.
+    if (process.env.CONTACT_FAKE_EMAIL_ERROR === 'true') {
+      throw Object.assign(new Error('CONTACT_FAKE_EMAIL_ERROR'), { code: 'FAKE' });
+    }
     console.log(
       `[contact-inquiry-email] DEV: not sent. Reply-To: ${replyTo.email}\nSubject: ${subject}\n${text}`
     );

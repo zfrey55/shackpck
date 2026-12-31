@@ -6,6 +6,8 @@ import { inquirySchema } from '../lib/contact-inquiry-schema';
 import { formatIsoDateUs, normalizeRedemptionCode } from '../lib/redemption';
 import { REDEMPTION_SERIES, redemptionCoinIndex, redemptionForCase } from '../lib/redemption-series';
 import { renderInquiryEmail } from '../lib/contact-inquiry-email';
+import { SPAM_ALERTS_PER_HOUR, renderRedemptionAlert, spamAlertDecision, withDeadline, withOneRetry } from '../lib/redemption-alert';
+import { emailStatusLabel, formatEastern, parseRedemptionsPage, redemptionDetails } from '../lib/redemption-admin';
 import { redemptionInbox, renderRedemptionConfirmation } from '../lib/redemption-email';
 
 let failures = 0;
@@ -76,5 +78,69 @@ check('redemption coin is found', og ? redemptionCoinIndex(og, coins) : null, 1)
 check('missing coin gives -1', og ? redemptionCoinIndex(og, coins.slice(0, 1)) : null, -1);
 check('no dollar value in the redemption line', REDEMPTION_SERIES.every((s) => !/\$\d[\d,]*(\.\d\d)?\b(?! Union)/.test(s.redemptionFor)), true);
 
-console.log(`\n${failures === 0 ? 'ALL PASS' : `${failures} FAILED`}`);
-process.exit(failures === 0 ? 0 : 1);
+async function asyncChecks() {
+  console.log('\n--- retry and deadline ---');
+  const run = async (failures: number) => {
+    let calls = 0;
+    let retries = 0;
+    const result = await withOneRetry(
+      async (n) => {
+        calls++;
+        if (n <= failures) throw new Error(`fail ${n}`);
+        return 'ok';
+      },
+      () => retries++
+    ).catch((e: Error) => e.message);
+    return { result, calls, retries };
+  };
+  check('success is not retried', await run(0), { result: 'ok', calls: 1, retries: 0 });
+  check('one failure is retried', await run(1), { result: 'ok', calls: 2, retries: 1 });
+  check('second failure is rethrown', await run(2), { result: 'fail 2', calls: 2, retries: 1 });
+  check('deadline passes a fast result through', await withDeadline(Promise.resolve(1), 1000), 1);
+  check('deadline rejects a stuck send', await withDeadline(new Promise(() => {}), 10).catch((e) => e.code), 'TIMEOUT');
+
+  console.log('\n--- admin alert ---');
+  const inquiry = inquirySchema.parse({ ...valid, lastName: 'Buyer\nCode: FAKE', honeypot: 'secret-autofill' });
+  if (inquiry.reason !== 'REDEMPTION') throw new Error('unreachable');
+  const action = renderRedemptionAlert('undelivered', inquiry, { inquiryId: 'abc', reason: 'ResponseError 503' });
+  check('ACTION subject', action.subject, 'ACTION: redemption request not delivered');
+  for (const l of ['Inquiry id: abc', 'Code: SP-1230-1231', 'Whatnot order number: 123456789', 'Name: Test Buyer Code: FAKE', 'Email: buyer@example.com', 'Phone: 555-0100']) {
+    check(`alert has "${l}"`, action.text.split('\n').includes(l), true);
+  }
+  check('typed text cannot add a line', action.text.split('\n').filter((l) => l.startsWith('Code:')).length, 1);
+  const spam = renderRedemptionAlert('spam', inquiry, { inquiryId: null, reason: 'spam-suspected: honeypot', isLast: true });
+  check('CHECK subject', spam.subject, 'CHECK: redemption request flagged as spam');
+  check('unsaved request says so', spam.text.includes('Inquiry id: NOT SAVED'), true);
+  check('honeypot value is never included', spam.text.includes('secret-autofill'), false);
+  check('last alert says more are paused', spam.text.includes('More alerts are paused'), true);
+  check('under the cap', spamAlertDecision(1), { send: true, isLast: false });
+  check('at the cap', spamAlertDecision(SPAM_ALERTS_PER_HOUR), { send: true, isLast: true });
+  check('over the cap', spamAlertDecision(SPAM_ALERTS_PER_HOUR + 1), { send: false, isLast: false });
+  check('uncountable still sends', spamAlertDecision(null), { send: true, isLast: false });
+}
+
+console.log('\n--- admin list ---');
+check('page parses', parseRedemptionsPage({ page: '3' }), 3);
+for (const page of [undefined, '', '0', '-1', '1.5', 'abc', '1e9', ['2', '3']]) {
+  check(`page ${JSON.stringify(page)} gives 1`, parseRedemptionsPage({ page }), 1);
+}
+check('details are read', redemptionDetails({ redemptionCode: 'A', whatnotOrderNumber: 'B' }), { redemptionCode: 'A', whatnotOrderNumber: 'B' });
+for (const bad of [null, [], {}, 'x', { redemptionCode: 5, whatnotOrderNumber: {} }]) {
+  check(`malformed details ${JSON.stringify(bad)}`, redemptionDetails(bad), { redemptionCode: null, whatnotOrderNumber: null });
+}
+check('status sent', emailStatusLabel(true, null), 'Sent');
+check('status spam', emailStatusLabel(false, 'spam-suspected: too-fast'), 'Flagged as spam (too-fast)');
+check('status failed', emailStatusLabel(false, 'ResponseError 503'), 'Not sent (ResponseError 503)');
+check('status is not doubled', emailStatusLabel(false, 'not sent: ADMIN_EMAIL is not configured'), 'Not sent (ADMIN_EMAIL is not configured)');
+check('status missing', emailStatusLabel(false, null), 'Not recorded');
+check('dates are Eastern', formatEastern(new Date('2026-12-31T01:55:00Z')).replace(/\s/g, ' '), 'Dec 30, 2026, 8:55 PM ET');
+
+asyncChecks()
+  .catch((err) => {
+    failures++;
+    console.error(err);
+  })
+  .finally(() => {
+    console.log(`\n${failures === 0 ? 'ALL PASS' : `${failures} FAILED`}`);
+    process.exit(failures === 0 ? 0 : 1);
+  });

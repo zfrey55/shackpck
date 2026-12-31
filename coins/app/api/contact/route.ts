@@ -4,6 +4,14 @@ import { prisma } from '@/lib/db';
 import { INQUIRY_SUCCESS_BODY, MIN_FILL_MS, spamSuspectedError, type SpamCheck } from '@/lib/contact-inquiry';
 import { inquirySchema, type InquiryInput } from '@/lib/contact-inquiry-schema';
 import { sendInquiryEmail } from '@/lib/contact-inquiry-email';
+import {
+  SEND_DEADLINE_MS,
+  sendRedemptionAlert,
+  spamAlertDecision,
+  withDeadline,
+  withOneRetry,
+  type RedemptionInquiry,
+} from '@/lib/redemption-alert';
 import { sendRedemptionConfirmation } from '@/lib/redemption-email';
 import { clientIp, ipIdentifier, rateLimit, tooManyRequests } from '@/lib/rate-limit';
 
@@ -25,6 +33,10 @@ export const runtime = 'nodejs';
  * emailError 'spam-suspected: <check>', are not emailed, and get the normal
  * success body. Nothing is dropped silently: a real lead caught by a false
  * positive is still in the table.
+ *
+ * REDEMPTION only: a failed team email is retried once, and if it fails again,
+ * or if the submission was flagged as spam, ADMIN_EMAIL gets a short alert
+ * (lib/redemption-alert.ts). Neither changes the response.
  */
 
 /** Non-empty env required to email (FROM_EMAIL must be a SendGrid-verified sender). */
@@ -86,6 +98,28 @@ async function recordEmailOutcome(id: string, emailSent: boolean, emailError: st
   }
 }
 
+/** Tell ADMIN_EMAIL about a flagged redemption, up to an hourly cap. Never throws. */
+async function alertFlaggedRedemption(inquiry: RedemptionInquiry, inquiryId: string | null, check: SpamCheck) {
+  let flagged: number | null = null;
+  try {
+    flagged = await prisma.contactInquiry.count({
+      where: {
+        reason: 'REDEMPTION',
+        emailError: { startsWith: 'spam-suspected' },
+        createdAt: { gte: new Date(Date.now() - 60 * 60 * 1000) },
+      },
+    });
+  } catch (err) {
+    console.error('[api/contact] Could not count flagged redemptions; alerting anyway:', describeError(err));
+  }
+  const { send, isLast } = spamAlertDecision(flagged);
+  if (!send) {
+    console.warn(`[api/contact] Spam alert skipped for inquiry ${inquiryId}: ${flagged} flagged in the last hour.`);
+    return;
+  }
+  await sendRedemptionAlert('spam', inquiry, { inquiryId, reason: spamSuspectedError(check), isLast });
+}
+
 export async function POST(request: NextRequest) {
   // First, before validation or any save: 5 per 10 minutes per IP (fails open).
   const limited = await rateLimit('contact', ipIdentifier(clientIp(request.headers)));
@@ -114,15 +148,18 @@ export async function POST(request: NextRequest) {
   if (spamCheck) {
     // Saved, not emailed. The honeypot value itself is never logged: autofill
     // can put a real visitor's details in it.
+    let flaggedId: string | null = null;
     try {
       const row = await prisma.contactInquiry.create({
         data: { ...toRow(inquiry), emailSent: false, emailError: spamSuspectedError(spamCheck) },
         select: { id: true },
       });
+      flaggedId = row.id;
       console.warn(`[api/contact] Spam-suspected (${spamCheck}): saved inquiry ${row.id}, email skipped.`);
     } catch (err) {
       console.error(`[api/contact] Spam-suspected (${spamCheck}): save failed, email skipped:`, describeError(err));
     }
+    if (inquiry.reason === 'REDEMPTION') await alertFlaggedRedemption(inquiry, flaggedId, spamCheck);
     return NextResponse.json(INQUIRY_SUCCESS_BODY);
   }
 
@@ -152,12 +189,21 @@ export async function POST(request: NextRequest) {
   // 2. Email.
   let emailSent = false;
   let emailError: string | null = null;
-  try {
-    const result = await sendInquiryEmail(inquiry, {
+  let sendFailed = false;
+  const sendTeamEmail = () =>
+    sendInquiryEmail(inquiry, {
       inquiryId: saved?.id ?? null,
       submittedAt: saved?.createdAt ?? new Date(),
       saveError,
     });
+  try {
+    const result =
+      inquiry.reason === 'REDEMPTION'
+        ? await withOneRetry(
+            (n) => withDeadline(sendTeamEmail(), n === 1 ? SEND_DEADLINE_MS.team : SEND_DEADLINE_MS.retry),
+            (err) => console.warn('[api/contact] Redemption team email failed, retrying once:', describeError(err))
+          )
+        : await sendTeamEmail();
     emailSent = result.sent;
     emailError = result.note;
   } catch (err) {
@@ -165,22 +211,36 @@ export async function POST(request: NextRequest) {
       err && typeof err === 'object' && 'response' in err
         ? (err as { response?: { body?: unknown } }).response?.body
         : undefined;
+    sendFailed = true;
     emailError = describeError(err);
     console.error('[api/contact] Email send failed:', emailError, sgBody ?? '');
   }
 
-  // 3. Record the outcome.
+  // 3. Record the outcome, before any follow-up email can run out of time.
   if (saved) await recordEmailOutcome(saved.id, emailSent, emailError);
 
-  // Redemption only: tell the buyer what happens next. Sent only once the
-  // request is saved or the team has it; never fails the request.
-  if (inquiry.reason === 'REDEMPTION' && (saved || emailSent)) {
-    await sendRedemptionConfirmation({
-      to: inquiry.email,
-      firstName: inquiry.firstName,
-      redemptionCode: inquiry.redemptionCode,
-      whatnotOrderNumber: inquiry.whatnotOrderNumber,
-    });
+  // Redemption only, and never fails the request: alert ADMIN_EMAIL if the team
+  // email failed, and tell the buyer what happens next once the request is
+  // saved or the team has it.
+  if (inquiry.reason === 'REDEMPTION') {
+    const followUps: Promise<unknown>[] = [];
+    if (sendFailed) {
+      followUps.push(
+        sendRedemptionAlert('undelivered', inquiry, { inquiryId: saved?.id ?? null, reason: emailError ?? 'unknown' })
+      );
+    }
+    if (saved || emailSent) {
+      const confirmation = sendRedemptionConfirmation({
+        to: inquiry.email,
+        firstName: inquiry.firstName,
+        redemptionCode: inquiry.redemptionCode,
+        whatnotOrderNumber: inquiry.whatnotOrderNumber,
+      });
+      followUps.push(withDeadline(confirmation, SEND_DEADLINE_MS.followUp));
+    }
+    for (const r of await Promise.allSettled(followUps)) {
+      if (r.status === 'rejected') console.error('[api/contact] Redemption follow-up email:', describeError(r.reason));
+    }
   }
 
   if (!saved && !emailSent) {

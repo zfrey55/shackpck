@@ -59,6 +59,12 @@ export function AdminDashboardClient() {
               Builder inquiries →
             </Link>
             <Link
+              href="/admin/redemptions"
+              className="rounded-md border border-gold/50 bg-gold/10 px-3 py-2 text-sm font-semibold text-gold hover:bg-gold/20"
+            >
+              Redemption requests →
+            </Link>
+            <Link
               href="/admin/orders"
               className="rounded-md border border-slate-700 px-3 py-2 text-sm text-slate-200 hover:border-gold/60"
             >
