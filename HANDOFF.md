@@ -1,6 +1,6 @@
 # HANDOFF
 
-**Goal:** Buyers can request a redemption at /redeem, and the checklist marks the redemption series.
+**Goal:** Buyers can redeem cards at /redeem, and the team hears about every request even when an email fails.
 
 ## Done (2026-12-30)
 
@@ -29,6 +29,16 @@ both the desktop row and the mobile menu. Verified in dev with the accounts and 
 sideways scroll at 375, 1024 and 1280; tab order follows the visual order in both layouts; the mobile link opens
 /redeem and closes the menu. tsc, lint, all 9 test scripts and the clean-checkout build exit 0.
 
+Failure alerting (2026-12-31, `feat/redemption-alerts`), REDEMPTION only:
+- A team email that throws is retried once. If it fails again, ADMIN_EMAIL gets "ACTION: redemption request not
+  delivered". The outcome is saved on the row first; the response never changes.
+- A spam-flagged request is still saved with no normal emails, and ADMIN_EMAIL gets "CHECK: redemption request
+  flagged as spam", up to 10 an hour.
+- /admin/redemptions: read-only list, newest first, unsent rows highlighted, linked from the dashboard, noindex.
+- Verified in dev: forced failure (retry, ACTION, 200), too-fast and honeypot (CHECK, 200), the normal path, and
+  access as signed out, non-admin and admin. tsc, lint, all 9 test scripts and the clean-checkout build exit 0.
+- `coin-icon.svg` is restored.
+
 ## Next
 
 None for this feature. Older open items are at the end of Watch.
@@ -36,12 +46,14 @@ None for this feature. Older open items are at the end of Watch.
 ## Watch
 
 - `db:migrate:prod` needs local `main` and a clean tree: merge first, stash, migrate, pop, then push.
-- Leave `coins/public/coin-icon.svg` (deleted in the working tree) and
-  `coins/public/images/packs/Shackpack-envelope.png` (untracked) out of commits. `PackImagePlaceholder.tsx`
-  still uses the icon.
-- If the team email fails but the row saves, the buyer still sees success and nobody is told. Spam-flagged
-  submissions send no email either. No screen reads the table, so check now and then for
-  `reason = 'REDEMPTION' AND "emailSent" = false`.
+- Leave `coins/public/images/packs/Shackpack-envelope.png` (untracked) out of commits.
+- The ACTION and CHECK alerts have only been exercised in dev, where they are logged. None has been sent in prod.
+- Alerts use the same SendGrid account as the team email, so an outage can stop both. A bounce or spam-foldered
+  email never throws, so nothing detects it. /admin/redemptions is the record to trust.
+- Redemption sends have time limits (3s, retry 2s, follow-ups 2s) to stay under Netlify's function limit. A timed-out
+  send may still arrive, so an ACTION alert can be a false alarm or the team email can come twice.
+- To force a team email failure in dev: `CONTACT_FAKE_EMAIL_ERROR=true npm run dev`. Ignored in production.
+- Admin pages need `NEXTAUTH_SECRET` set in dev, or every signed-in user is redirected to sign-in.
 - The OG is under Other > Blue Collar Bullion on /checklist, not under ShackPack.
 - `REDEMPTION_SERIES` matches the exact ShackHQ caseId. If ShackHQ changes the 1C's fields, the note stays but
   the coin line disappears.
@@ -54,8 +66,6 @@ None for this feature. Older open items are at the end of Watch.
 
 ## Files
 
-- `coins/app/redeem/page.tsx`
-- `coins/components/redeem/RedemptionForm.tsx`
 - `coins/lib/redemption.ts`
 - `coins/lib/redemption-series.ts`
 - `coins/lib/redemption-email.ts`
@@ -63,3 +73,5 @@ None for this feature. Older open items are at the end of Watch.
 - `coins/app/checklist/components/CaseCard.tsx`
 - `coins/scripts/test-redemption.ts`
 - `coins/components/NavBar.tsx`
+- `coins/lib/redemption-alert.ts`
+- `coins/app/admin/redemptions/page.tsx`
