@@ -6,10 +6,11 @@ import { usePathname } from 'next/navigation';
 /**
  * Routes where the site-wide buyback ticker is NOT shown:
  *   /sell      the ticker only links here, so it would point at the page you are on
+ *   /redeem    a buyer redeeming a card is not here to sell
  *   /checkout  nothing should pull a buyer off the payment page
  *   /admin     staff screens
  */
-const HIDDEN_PREFIXES = ['/sell', '/checkout', '/admin'] as const;
+const HIDDEN_PREFIXES = ['/sell', '/redeem', '/checkout', '/admin'] as const;
 
 /**
  * Shows its children (the ticker) on every route except the ones above. The

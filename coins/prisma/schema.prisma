@@ -295,6 +295,7 @@ enum ContactReason {
   ORDER
   OTHER
   SELLING // buyback request from /sell
+  REDEMPTION // redemption card request from /redeem
 }
 
 enum CustomBrandingChoice {

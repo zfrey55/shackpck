@@ -2,7 +2,8 @@
  * Server-side validation for POST /api/contact.
  *
  * A discriminated union on `reason`. BUYING carries the multi-step answers;
- * ORDER and OTHER are the short form; SELLING is the buyback form at /sell.
+ * ORDER and OTHER are the short form; SELLING is the buyback form at /sell;
+ * REDEMPTION is the redemption card form at /redeem.
  * Products are checked against the real
  * purchasable catalog ids for their line, so a client cannot submit an id we
  * do not sell or a product under the wrong line.
@@ -14,6 +15,7 @@ import {
   CUSTOM_BRANDING,
   INQUIRY_LINES,
   PACKS_PER_SET,
+  REDEMPTION_REASON,
   SETS_PER_MONTH,
   TIMELINES,
 } from '@/lib/contact-inquiry';
@@ -22,6 +24,7 @@ import {
   lineForProductId,
   purchasableProductsByLine,
 } from '@/lib/contact-inquiry-catalog';
+import { normalizeRedemptionCode } from '@/lib/redemption';
 import { US_STATES } from '@/lib/us-states';
 
 const PRODUCTS_BY_LINE = purchasableProductsByLine();
@@ -84,8 +87,22 @@ const selling = z.object({
   message: z.string().trim().min(1).max(10000),
 });
 
+/**
+ * Redemption card request from /redeem. The code is tidied, never validated:
+ * a person checks it against the ledger. No code list exists on the site.
+ */
+const redemption = z.object({
+  reason: z.literal(REDEMPTION_REASON),
+  ...common,
+  phone: z.string().trim().min(1).max(40),
+  redemptionCode: z.string().trim().min(1).max(40).transform(normalizeRedemptionCode),
+  whatnotOrderNumber: z.string().trim().min(1).max(60),
+  whatnotUsername: z.string().trim().min(1).max(100),
+  message: optionalText(2000),
+});
+
 export const inquirySchema = z
-  .discriminatedUnion('reason', [buying, simple('ORDER'), simple('OTHER'), selling])
+  .discriminatedUnion('reason', [buying, simple('ORDER'), simple('OTHER'), selling, redemption])
   .superRefine((v, ctx) => {
     if (v.reason !== 'BUYING') return;
     const issue = (path: (string | number)[], message: string) =>

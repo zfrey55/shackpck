@@ -25,6 +25,7 @@ export function Footer() {
               <li><Link href="/policy" className="hover:text-gold">Policies</Link></li>
               <li><Link href="/policy#shipping" className="hover:text-gold">Shipping</Link></li>
               <li><Link href="/policy#returns" className="hover:text-gold">Returns</Link></li>
+              <li><Link href="/redeem" className="hover:text-gold">Redeem a card</Link></li>
             </ul>
           </div>
           <div>

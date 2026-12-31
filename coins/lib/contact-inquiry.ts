@@ -27,13 +27,19 @@ export const BUYBACK_REASON = 'SELLING' as const;
  * which gets every other inquiry. Override with the BUYBACK_EMAIL env var.
  */
 export const DEFAULT_BUYBACK_EMAIL = 'buyback@theshackhq.com';
-export type StoredReason = InquiryReason | typeof BUYBACK_REASON;
+/**
+ * Redemption card requests come from their own form at /redeem, so REDEMPTION is
+ * also NOT in INQUIRY_REASONS. Copy and inbox live in lib/redemption.ts.
+ */
+export const REDEMPTION_REASON = 'REDEMPTION' as const;
+export type StoredReason = InquiryReason | typeof BUYBACK_REASON | typeof REDEMPTION_REASON;
 
 export const REASON_LABELS: Record<StoredReason, string> = {
   BUYING: 'Buying packs',
   ORDER: 'Existing order',
   OTHER: 'Other',
   SELLING: 'Selling coins or bullion (buyback)',
+  REDEMPTION: 'Redemption card',
 };
 
 /**

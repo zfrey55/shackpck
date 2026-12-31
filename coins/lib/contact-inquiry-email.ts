@@ -22,6 +22,7 @@ import {
 } from '@/lib/contact-inquiry';
 import { productDisplayName, purchasableProductsByLine } from '@/lib/contact-inquiry-catalog';
 import type { InquiryInput } from '@/lib/contact-inquiry-schema';
+import { redemptionInbox } from '@/lib/redemption-email';
 import { usStateName } from '@/lib/us-states';
 
 export type InquiryEmailMeta = {
@@ -44,6 +45,7 @@ export function inquirySubject(inquiry: InquiryInput): string {
     return `New pack inquiry: ${inquiry.businessName || fullName} (${lines})`;
   }
   if (inquiry.reason === 'SELLING') return `Buyback request: ${fullName}`;
+  if (inquiry.reason === 'REDEMPTION') return `Redemption request: ${inquiry.redemptionCode} (${fullName})`;
   return `${inquiry.reason === 'ORDER' ? 'Order question' : 'General inquiry'}: ${fullName}`;
 }
 
@@ -61,7 +63,18 @@ function sections(inquiry: InquiryInput, meta: InquiryEmailMeta): Section[] {
     ],
   };
 
-  if (inquiry.reason !== 'BUYING') {
+  if (inquiry.reason === 'REDEMPTION') {
+    out.push(contact, {
+      heading: 'Redemption',
+      rows: [
+        ['Code', inquiry.redemptionCode],
+        ['Whatnot order number', inquiry.whatnotOrderNumber],
+        ['Whatnot username', inquiry.whatnotUsername],
+        ['Message', orNone(inquiry.message)],
+        ['Next step', 'Not verified by the site. Check the code against the ledger before anything ships.'],
+      ],
+    });
+  } else if (inquiry.reason !== 'BUYING') {
     out.push(
       contact,
       inquiry.reason === 'SELLING'
@@ -169,11 +182,13 @@ export async function sendInquiryEmail(
   }
 
   const apiKey = process.env.SENDGRID_API_KEY?.trim();
-  // Buyback requests go to their own inbox; everything else to ADMIN_EMAIL.
+  // Buyback and redemption requests go to their own inboxes; everything else to ADMIN_EMAIL.
   const to =
     inquiry.reason === BUYBACK_REASON
       ? process.env.BUYBACK_EMAIL?.trim() || DEFAULT_BUYBACK_EMAIL
-      : process.env.ADMIN_EMAIL?.trim();
+      : inquiry.reason === 'REDEMPTION'
+        ? redemptionInbox()
+        : process.env.ADMIN_EMAIL?.trim();
   const from = process.env.FROM_EMAIL?.trim();
   if (!apiKey || !to || !from) {
     throw new Error('SendGrid configuration is missing');

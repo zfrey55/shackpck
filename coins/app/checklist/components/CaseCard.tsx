@@ -1,9 +1,12 @@
 import { memo } from "react";
+import Link from "next/link";
 import type { CaseData } from "../types";
 import {
   getChecklistCaseLongDescription,
   getChecklistCaseShortLabel,
 } from "@/lib/checklist-case-labels";
+import { formatIsoDateUs } from "@/lib/redemption";
+import { redemptionCoinIndex, redemptionForCase } from "@/lib/redemption-series";
 
 interface CaseCardProps {
   caseData: CaseData;
@@ -25,6 +28,10 @@ export const CaseCard = memo(function CaseCard({
   const seriesNumber = caseData.seriesNumber ?? seriesOrdinal;
   const title = `${getChecklistCaseShortLabel(caseData.caseType)} Series #${seriesNumber}`;
   const subtitle = getChecklistCaseLongDescription(caseData.caseType);
+  // Redemption series only (lib/redemption-series.ts). Every other case
+  // renders exactly as before.
+  const redemption = redemptionForCase(caseData.caseId);
+  const redemptionIndex = redemption ? redemptionCoinIndex(redemption, caseData.coins) : -1;
 
   return (
     <div className="bg-slate-900/40 rounded-lg shadow-lg border border-slate-700 p-6">
@@ -36,6 +43,21 @@ export const CaseCard = memo(function CaseCard({
         <p className="text-slate-300">
           {subtitle}
         </p>
+        {redemption && (
+          <div data-redemption-note className="mt-4 rounded border border-gold/40 bg-gold/10 p-3 text-sm text-slate-200">
+            <p>
+              <span className="font-semibold text-gold">Redemption series.</span> One pack in this series
+              includes a redemption card for: {redemption.redemptionFor}.
+            </p>
+            <p className="mt-1">
+              As of {formatIsoDateUs(redemption.finalizedOn)}, this series is finalized and item counts will
+              not change.
+            </p>
+            <p className="mt-1">
+              <Link href="/redeem" className="text-gold underline">How to redeem and terms</Link>
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Coins List */}
@@ -67,6 +89,11 @@ export const CaseCard = memo(function CaseCard({
                 {coin.weight && (
                   <div className="text-xs text-gold mt-1">
                     {coin.weight}
+                  </div>
+                )}
+                {redemption && i === redemptionIndex && (
+                  <div data-redemption-line className="text-xs text-gold mt-1">
+                    Includes redemption for: {redemption.redemptionFor}
                   </div>
                 )}
               </div>

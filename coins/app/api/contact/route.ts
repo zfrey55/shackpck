@@ -4,14 +4,15 @@ import { prisma } from '@/lib/db';
 import { INQUIRY_SUCCESS_BODY, MIN_FILL_MS, spamSuspectedError, type SpamCheck } from '@/lib/contact-inquiry';
 import { inquirySchema, type InquiryInput } from '@/lib/contact-inquiry-schema';
 import { sendInquiryEmail } from '@/lib/contact-inquiry-email';
+import { sendRedemptionConfirmation } from '@/lib/redemption-email';
 import { clientIp, ipIdentifier, rateLimit, tooManyRequests } from '@/lib/rate-limit';
 
 /** SendGrid + Prisma require Node; avoids Edge/runtime surprises on Netlify */
 export const runtime = 'nodejs';
 
 /**
- * POST /api/contact — the /contact form, and the buyback form at /sell
- * (reason SELLING).
+ * POST /api/contact — the /contact form, the buyback form at /sell
+ * (reason SELLING) and the redemption card form at /redeem (reason REDEMPTION).
  *
  * Order of work, chosen so a lead is never lost:
  *   1. save the ContactInquiry row
@@ -49,6 +50,16 @@ function toRow(inquiry: InquiryInput): Prisma.ContactInquiryCreateInput {
     email: inquiry.email,
     phone: inquiry.phone ?? null,
   };
+  if (inquiry.reason === 'REDEMPTION') {
+    // No new columns: the code and order number ride in lineDetails.
+    return {
+      ...base,
+      whatnotHandle: inquiry.whatnotUsername,
+      productLines: [],
+      lineDetails: { redemptionCode: inquiry.redemptionCode, whatnotOrderNumber: inquiry.whatnotOrderNumber },
+      message: inquiry.message ?? null,
+    };
+  }
   if (inquiry.reason !== 'BUYING') {
     return { ...base, productLines: [], lineDetails: {}, message: inquiry.message };
   }
@@ -160,6 +171,17 @@ export async function POST(request: NextRequest) {
 
   // 3. Record the outcome.
   if (saved) await recordEmailOutcome(saved.id, emailSent, emailError);
+
+  // Redemption only: tell the buyer what happens next. Sent only once the
+  // request is saved or the team has it; never fails the request.
+  if (inquiry.reason === 'REDEMPTION' && (saved || emailSent)) {
+    await sendRedemptionConfirmation({
+      to: inquiry.email,
+      firstName: inquiry.firstName,
+      redemptionCode: inquiry.redemptionCode,
+      whatnotOrderNumber: inquiry.whatnotOrderNumber,
+    });
+  }
 
   if (!saved && !emailSent) {
     return NextResponse.json(
