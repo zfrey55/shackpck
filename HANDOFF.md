@@ -24,6 +24,11 @@ Shipped (2026-12-30): the migration is applied to prod, `check-rls.ts` shows RLS
 Live test (2026-12-31): one submission with the fake code TEST-0000-0000 showed success. The team email and the
 buyer email both reached the Gmail inbox, not spam, and the buyer email had the name, code and order number.
 
+Nav link (2026-12-31, `feat/nav-redeem`): "Redeem" sits after Checklists in `NAV_LINKS` in `NavBar.tsx`, which feeds
+both the desktop row and the mobile menu. Verified in dev with the accounts and checkout flags on: no wrap or
+sideways scroll at 375, 1024 and 1280; tab order follows the visual order in both layouts; the mobile link opens
+/redeem and closes the menu. tsc, lint, all 9 test scripts and the clean-checkout build exit 0.
+
 ## Next
 
 None for this feature. Older open items are at the end of Watch.
@@ -44,6 +49,8 @@ None for this feature. Older open items are at the end of Watch.
 - Test rows: the local DB has one LOCAL DEV TEST redemption; prod has one "Live TEST" with code TEST-0000-0000.
 - Carried over: /checkout with a cart item has not been checked for the ticker on prod; there is no skip link;
   the hero h1 and header clip at 160px wide.
+- The nav row is nearly full at 1024px: signed in, with the cart, 23px is left between the logo and Home. A tenth
+  link needs a higher breakpoint than `lg` or smaller gaps.
 
 ## Files
 
@@ -55,3 +62,4 @@ None for this feature. Older open items are at the end of Watch.
 - `coins/app/api/contact/route.ts`
 - `coins/app/checklist/components/CaseCard.tsx`
 - `coins/scripts/test-redemption.ts`
+- `coins/components/NavBar.tsx`
