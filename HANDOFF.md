@@ -18,10 +18,15 @@ Verified (dev):
   both emails. The Hammer Series #1 on the same date has no redemption content.
 - The buyer-email hardening came after the browser check; it is covered by the fixture tests.
 
+Shipped (2026-12-30): the migration is applied to prod, `check-rls.ts` shows RLS on for all 10 tables, and
+`main` is pushed at `da3103c`. https://shackpck.com/redeem is live with no ticker and is in the sitemap.
+
+Live test (2026-12-31): one submission with the fake code TEST-0000-0000 showed success. The team email and the
+buyer email both reached the Gmail inbox, not spam, and the buyer email had the name, code and order number.
+
 ## Next
 
-1. Ship: ff-merge to local main, `npm run db:migrate:prod`, `check-rls.ts` against prod, push.
-2. Submit one live test redemption. Confirm both emails arrive, and check spam as well as the inbox.
+None for this feature. Older open items are at the end of Watch.
 
 ## Watch
 
@@ -36,7 +41,7 @@ Verified (dev):
 - `REDEMPTION_SERIES` matches the exact ShackHQ caseId. If ShackHQ changes the 1C's fields, the note stays but
   the coin line disappears.
 - Never test /api/contact under `next start` locally: NODE_ENV=production tries SendGrid.
-- The local DB holds one LOCAL DEV TEST redemption row.
+- Test rows: the local DB has one LOCAL DEV TEST redemption; prod has one "Live TEST" with code TEST-0000-0000.
 - Carried over: /checkout with a cart item has not been checked for the ticker on prod; there is no skip link;
   the hero h1 and header clip at 160px wide.
 
